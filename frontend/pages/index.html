@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>LearnVault – Free Academic Document Sharing</title>
+  <link rel="stylesheet" href="/assets/css/style.css"/>
+</head>
+<body>
+<nav class="navbar" id="navbar"></nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div style="position:relative;z-index:1;max-width:720px;margin:0 auto;">
+    <div style="display:inline-flex;align-items:center;gap:.5rem;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);padding:.35rem 1rem;border-radius:50px;font-size:.82rem;margin-bottom:1.25rem;">
+      🎓 Tanzania's Free Academic Resource Platform
+    </div>
+    <h1 style="font-size:2.75rem;font-weight:800;margin-bottom:1rem;line-height:1.15;">
+      Share Notes.<br>
+      <span style="background:linear-gradient(135deg,#A5B4FC,#67E8F9);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Access Everything.</span>
+    </h1>
+    <p style="font-size:1.05rem;opacity:.85;margin-bottom:2rem;line-height:1.65;">
+      Find documents for your exact university, college, course and module.<br>
+      Upload your notes and help fellow students succeed — completely free.
+    </p>
+    <div style="display:flex;gap:.75rem;justify-content:center;flex-wrap:wrap;">
+      <a href="/pages/browse.html" class="btn" style="background:#fff;color:var(--primary);font-size:.95rem;padding:.8rem 1.75rem;">Browse Documents</a>
+      <button onclick="showRegisterModal()" class="btn btn-outline" style="color:#fff;border-color:rgba(255,255,255,.5);font-size:.95rem;padding:.8rem 1.75rem;">Upload Your Notes</button>
+    </div>
+    <!-- Stats -->
+    <div id="heroStats" style="display:flex;gap:2rem;justify-content:center;margin-top:2.5rem;flex-wrap:wrap;"></div>
+  </div>
+</section>
+
+<!-- Quick Browse by University -->
+<section style="max-width:1200px;margin:0 auto;padding:3rem 1.5rem;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;">
+    <h2 style="font-size:1.35rem;">🏛️ Browse by University</h2>
+    <a href="/pages/browse.html" style="color:var(--primary);font-size:.875rem;font-weight:600;">See all →</a>
+  </div>
+  <div id="uniGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem;"></div>
+</section>
+
+<!-- Latest Documents -->
+<section style="background:var(--card);padding:3rem 1.5rem;border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
+  <div style="max-width:1200px;margin:0 auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;">
+      <h2 style="font-size:1.35rem;">🆕 Latest Documents</h2>
+      <a href="/pages/browse.html" style="color:var(--primary);font-size:.875rem;font-weight:600;">View all →</a>
+    </div>
+    <div id="latestDocs" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:1.1rem;"></div>
+  </div>
+</section>
+
+<!-- Trending this week -->
+<section style="max-width:1200px;margin:0 auto;padding:3rem 1.5rem;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;">
+    <h2 style="font-size:1.35rem;">🔥 Trending This Week</h2>
+    <a href="/pages/browse.html?sort=trending" style="color:var(--primary);font-size:.875rem;font-weight:600;">See all →</a>
+  </div>
+  <div id="trendingDocs" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:1.1rem;"></div>
+</section>
+
+<!-- How it works -->
+<section style="background:linear-gradient(135deg,var(--primary-light),#E0E7FF);padding:4rem 1.5rem;border-top:1px solid var(--border);">
+  <div style="max-width:900px;margin:0 auto;text-align:center;">
+    <h2 style="font-size:1.75rem;margin-bottom:.5rem;">How It Works</h2>
+    <p style="color:var(--muted);margin-bottom:2.5rem;">Three simple steps to start learning and sharing</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1.5rem;">
+      <div style="background:var(--card);border-radius:16px;padding:1.75rem;box-shadow:0 4px 20px rgba(79,70,229,.08);">
+        <div style="font-size:2.25rem;margin-bottom:.75rem;">📝</div>
+        <h3 style="font-size:1rem;margin-bottom:.4rem;">Register</h3>
+        <p style="color:var(--muted);font-size:.875rem;line-height:1.6;">Sign up free. Pick your university, college and course.</p>
+      </div>
+      <div style="background:var(--card);border-radius:16px;padding:1.75rem;box-shadow:0 4px 20px rgba(79,70,229,.08);">
+        <div style="font-size:2.25rem;margin-bottom:.75rem;">📤</div>
+        <h3 style="font-size:1rem;margin-bottom:.4rem;">Upload</h3>
+        <p style="color:var(--muted);font-size:.875rem;line-height:1.6;">Share your notes, exams or summaries. Earn points.</p>
+      </div>
+      <div style="background:var(--card);border-radius:16px;padding:1.75rem;box-shadow:0 4px 20px rgba(79,70,229,.08);">
+        <div style="font-size:2.25rem;margin-bottom:.75rem;">🔍</div>
+        <h3 style="font-size:1rem;margin-bottom:.4rem;">Discover</h3>
+        <p style="color:var(--muted);font-size:.875rem;line-height:1.6;">Filter by module, year, semester and download instantly.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer style="background:#0F172A;color:#fff;padding:2.5rem 1.5rem;">
+  <div style="max-width:1200px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+    <div style="font-family:'Sora',sans-serif;font-size:1.25rem;font-weight:800;"><span style="color:#A5B4FC;">Learn</span>Vault</div>
+    <p style="color:#64748B;font-size:.8rem;">© 2025 LearnVault · Free for all students</p>
+    <div style="display:flex;gap:1rem;">
+      <a href="/pages/browse.html" style="color:#94A3B8;font-size:.8rem;">Browse</a>
+      <a href="/pages/upload.html" style="color:#94A3B8;font-size:.8rem;">Upload</a>
+    </div>
+  </div>
+</footer>
+
+<script src="/assets/js/app.js"></script>
+<script>
+  renderNavbar();
+
+  async function loadHome() {
+    try {
+      const [stats, unis, latest, trending] = await Promise.all([
+        api.get('/stats'),
+        api.get('/universities'),
+        api.get('/documents?limit=8&sort=newest'),
+        api.get('/documents?limit=8&sort=trending'),
+      ]);
+
+      // Stats
+      if (stats.success) {
+        document.getElementById('heroStats').innerHTML = [
+          [formatNum(stats.stats.documents),'Documents'],
+          [formatNum(stats.stats.users),'Students'],
+          [formatNum(stats.stats.downloads),'Downloads'],
+          [formatNum(stats.stats.universities),'Universities'],
+        ].map(([v,l])=>`
+          <div style="text-align:center;">
+            <div style="font-size:1.5rem;font-weight:800;">${v}</div>
+            <div style="font-size:.75rem;opacity:.7;">${l}</div>
+          </div>`).join('');
+      }
+
+      // Universities
+      if (unis.success) {
+        document.getElementById('uniGrid').innerHTML = unis.universities.slice(0,6).map(u=>`
+          <a href="/pages/browse.html?university_id=${u.id}" style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.25rem;display:flex;flex-direction:column;gap:.5rem;transition:all .2s;text-decoration:none;color:inherit;" onmouseover="this.style.borderColor='var(--primary)'" onmouseout="this.style.borderColor='var(--border)'">
+            <div style="font-size:1.5rem;font-weight:800;color:var(--primary);">${u.short_name}</div>
+            <div style="font-size:.85rem;font-weight:600;">${u.name}</div>
+            <div style="font-size:.75rem;color:var(--muted);">📍 ${u.location||'Tanzania'} · ${u.doc_count||0} docs</div>
+          </a>`).join('');
+      }
+
+      // Latest
+      if (latest.success) {
+        document.getElementById('latestDocs').innerHTML = latest.documents.length
+          ? latest.documents.map(renderDocCard).join('')
+          : '<p style="color:var(--muted);grid-column:1/-1;text-align:center;padding:2rem;">No documents yet. Be the first to upload!</p>';
+      }
+
+      // Trending
+      if (trending.success) {
+        document.getElementById('trendingDocs').innerHTML = trending.documents.length
+          ? trending.documents.map(renderDocCard).join('')
+          : '<p style="color:var(--muted);grid-column:1/-1;text-align:center;padding:2rem;">No trending documents yet.</p>';
+      }
+    } catch(err) { console.error(err); }
+  }
+
+  loadHome();
+
+  // Auto-open login modal if redirected from reset-password
+  if (new URLSearchParams(window.location.search).get('action') === 'login') {
+    setTimeout(showLoginModal, 500);
+  }
+</script>
+</body>
+</html>

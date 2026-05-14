@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Dashboard – LearnVault</title>
+  <link rel="stylesheet" href="/assets/css/style.css"/>
+  <style>
+    .tab-bar{display:flex;gap:.35rem;background:var(--bg);border-radius:12px;padding:.3rem;width:fit-content;margin-bottom:1.5rem;flex-wrap:wrap;}
+    .tab{padding:.45rem 1rem;border-radius:9px;font-size:.82rem;font-weight:600;cursor:pointer;border:none;background:transparent;color:var(--muted);transition:.2s;font-family:'DM Sans',sans-serif;}
+    .tab.active{background:var(--card);color:var(--primary);box-shadow:0 2px 8px rgba(0,0,0,.08);}
+    .doc-row{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:.9rem 1rem;display:flex;align-items:center;gap:.85rem;margin-bottom:.6rem;transition:.15s;}
+    .doc-row:hover{border-color:var(--primary);}
+    .rep-bar{height:6px;border-radius:50px;background:var(--border);margin-top:.3rem;overflow:hidden;}
+    .rep-fill{height:100%;border-radius:50px;background:linear-gradient(90deg,var(--primary),var(--accent));}
+  </style>
+</head>
+<body>
+<nav class="navbar" id="navbar"></nav>
+<div style="max-width:1100px;margin:0 auto;padding:2rem 1.5rem;">
+
+  <!-- Profile Header -->
+  <div id="profileHeader" style="background:linear-gradient(135deg,#1E1B4B,#4338CA);border-radius:20px;padding:1.75rem;color:#fff;margin-bottom:1.75rem;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap;">
+    <div id="avatarEl" style="width:72px;height:72px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:1.85rem;font-weight:700;border:3px solid rgba(255,255,255,.3);flex-shrink:0;"></div>
+    <div style="flex:1;">
+      <h1 id="nameEl" style="font-size:1.35rem;margin-bottom:.2rem;"></h1>
+      <div id="metaEl" style="opacity:.8;font-size:.82rem;"></div>
+      <div id="repEl" style="margin-top:.5rem;"></div>
+    </div>
+    <div style="display:flex;gap:1rem;flex-wrap:wrap;">
+      <div id="sUploads" class="stat-box" style="background:rgba(255,255,255,.12);border-radius:12px;padding:.65rem 1.1rem;text-align:center;">
+        <div style="font-size:1.4rem;font-weight:800;">0</div><div style="font-size:.7rem;opacity:.7;">Uploads</div>
+      </div>
+      <div id="sPoints" class="stat-box" style="background:rgba(255,255,255,.12);border-radius:12px;padding:.65rem 1.1rem;text-align:center;">
+        <div style="font-size:1.4rem;font-weight:800;">0</div><div style="font-size:.7rem;opacity:.7;">Points</div>
+      </div>
+      <div id="sDownloads" class="stat-box" style="background:rgba(255,255,255,.12);border-radius:12px;padding:.65rem 1.1rem;text-align:center;">
+        <div style="font-size:1.4rem;font-weight:800;">0</div><div style="font-size:.7rem;opacity:.7;">Downloads</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tab-bar">
+    <button class="tab active" data-tab="uploads"   onclick="switchTab('uploads')">📄 My Uploads</button>
+    <button class="tab"        data-tab="bookmarks" onclick="switchTab('bookmarks')">🔖 Bookmarks</button>
+    <button class="tab"        data-tab="history"   onclick="switchTab('history')">⬇️ Downloads</button>
+    <button class="tab"        data-tab="recent"    onclick="switchTab('recent')">🕐 Recently Viewed</button>
+    <button class="tab"        data-tab="profile"   onclick="switchTab('profile')">👤 Profile</button>
+  </div>
+
+  <!-- Uploads Tab -->
+  <div id="tab-uploads">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+      <h2 style="font-size:1rem;font-weight:700;">My Documents</h2>
+      <a href="/pages/upload.html" class="btn btn-primary btn-sm">📤 Upload New</a>
+    </div>
+    <div id="uploadsList"></div>
+  </div>
+
+  <!-- Bookmarks Tab -->
+  <div id="tab-bookmarks" style="display:none;">
+    <h2 style="font-size:1rem;font-weight:700;margin-bottom:1rem;">Saved Documents</h2>
+    <div id="bookmarksList"></div>
+  </div>
+
+  <!-- Downloads Tab -->
+  <div id="tab-history" style="display:none;">
+    <h2 style="font-size:1rem;font-weight:700;margin-bottom:1rem;">Download History</h2>
+    <div id="historyList"></div>
+  </div>
+
+  <!-- Recently Viewed -->
+  <div id="tab-recent" style="display:none;">
+    <h2 style="font-size:1rem;font-weight:700;margin-bottom:1rem;">Recently Viewed</h2>
+    <div id="recentList"></div>
+  </div>
+
+  <!-- Profile Tab -->
+  <div id="tab-profile" style="display:none;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.5rem;align-items:start;">
+      <div class="card">
+        <h3 style="font-size:.95rem;margin-bottom:1.25rem;">Edit Profile</h3>
+        <div class="form-group"><label class="form-label">Full Name</label><input type="text" class="form-input" id="p-name"/></div>
+        <div class="form-group"><label class="form-label">Bio</label><textarea class="form-textarea" id="p-bio"></textarea></div>
+        <div class="form-group">
+          <label class="form-label">University</label>
+          <select class="form-select" id="p-uni" onchange="loadProfColleges(this.value)"><option value="">Select…</option></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">College</label>
+          <select class="form-select" id="p-col" onchange="loadProfCourses(this.value)"><option value="">Select…</option></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Course</label>
+          <select class="form-select" id="p-cr"><option value="">Select…</option></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Year of Study</label>
+          <select class="form-select" id="p-year">
+            <option value="">—</option>
+            <option value="1">Year 1</option><option value="2">Year 2</option>
+            <option value="3">Year 3</option><option value="4">Year 4</option>
+          </select>
+        </div>
+        <button onclick="saveProfile()" class="btn btn-primary">Save Changes</button>
+      </div>
+
+      <div class="card">
+        <h3 style="font-size:.95rem;margin-bottom:1.25rem;">Change Password</h3>
+        <div class="form-group"><label class="form-label">Current Password</label><input type="password" class="form-input" id="p-cpwd"/></div>
+        <div class="form-group"><label class="form-label">New Password</label><input type="password" class="form-input" id="p-npwd"/></div>
+        <button onclick="changePwd()" class="btn btn-outline">Change Password</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/assets/js/app.js"></script>
+<script>
+  renderNavbar();
+  if(!Auth.isLoggedIn()){window.location.href='/pages/index.html?action=login';}
+
+  const repLevels={bronze:{label:'Bronze',next:100,color:'#CD7F32'},silver:{label:'Silver',next:500,color:'#C0C0C0'},gold:{label:'Gold',next:1000,color:'#FFD700'},platinum:{label:'Platinum',next:9999,color:'#E5E4E2'}};
+
+  function switchTab(t){
+    document.querySelectorAll('[id^="tab-"]').forEach(el=>el.style.display='none');
+    document.getElementById('tab-'+t).style.display='block';
+    document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
+  }
+  if(window.location.hash==='#bookmarks') switchTab('bookmarks');
+  if(window.location.hash==='#profile') switchTab('profile');
+
+  function docRow(doc, extra=''){
+    const pending=doc.is_approved===0;
+    return `<div class="doc-row">
+      <div style="width:40px;height:40px;background:var(--primary-light);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0;">${getFileIcon(doc.file_type)}</div>
+      <div style="flex:1;min-width:0;">
+        <a href="/pages/document.html?id=${doc.id}" style="font-weight:600;font-size:.875rem;color:var(--text);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${doc.title}</a>
+        <div style="display:flex;gap:.75rem;margin-top:.2rem;font-size:.72rem;color:var(--muted);flex-wrap:wrap;">
+          ${doc.module_name?`<span>📖 ${doc.module_name}</span>`:''}
+          ${doc.course_name?`<span>📚 ${doc.course_name}</span>`:''}
+          <span>⬇ ${doc.downloads||0}</span>
+          <span>👁 ${doc.views||0}</span>
+          <span>📅 ${formatDate(doc.created_at||doc.bookmarked_at||doc.downloaded_at||doc.viewed_at)}</span>
+          ${pending?'<span class="badge badge-warning">⏳ Pending Approval</span>':''}
+          ${doc.is_verified?'<span class="badge badge-success">✓ Verified</span>':''}
+        </div>
+      </div>
+      ${extra}
+    </div>`;
+  }
+
+  async function loadUploads(){
+    try{
+      const {documents:docs}=await api.get('/my-uploads');
+      const totalDownloads=docs.reduce((s,d)=>s+(d.downloads||0),0);
+      document.getElementById('sUploads').querySelector('div').textContent=docs.length;
+      document.getElementById('sDownloads').querySelector('div').textContent=totalDownloads;
+      document.getElementById('uploadsList').innerHTML=docs.length
+        ? docs.map(d=>docRow(d,`<button onclick="delDoc(${d.id},this)" class="btn btn-sm" style="background:#FEF2F2;color:var(--danger);border:none;flex-shrink:0;">Delete</button>`)).join('')
+        : '<div style="text-align:center;padding:3rem;color:var(--muted);"><div style="font-size:3rem;">📭</div><p style="margin:.5rem 0;">No uploads yet.</p><a href="/pages/upload.html" class="btn btn-primary" style="margin-top:.5rem;">Upload First Document</a></div>';
+    }catch(err){showToast(err.message,'error');}
+  }
+
+  async function delDoc(id,btn){
+    if(!confirm('Delete this document permanently?'))return;
+    try{await api.delete('/documents/'+id);showToast('Deleted','success');loadUploads();}
+    catch(e){showToast(e.message,'error');}
+  }
+
+  async function loadBookmarks(){
+    try{
+      const {documents:docs}=await api.get('/bookmarks');
+      document.getElementById('bookmarksList').innerHTML=docs.length
+        ? docs.map(d=>docRow(d)).join('')
+        : '<div style="text-align:center;padding:3rem;color:var(--muted);"><div style="font-size:3rem;">🔖</div><p>No bookmarks yet.</p></div>';
+    }catch(err){showToast(err.message,'error');}
+  }
+
+  async function loadHistory(){
+    try{
+      const {history}=await api.get('/download-history');
+      document.getElementById('historyList').innerHTML=history.length
+        ? history.map(d=>docRow(d)).join('')
+        : '<div style="text-align:center;padding:3rem;color:var(--muted);"><div style="font-size:3rem;">⬇️</div><p>No downloads yet.</p></div>';
+    }catch(err){showToast(err.message,'error');}
+  }
+
+  async function loadRecent(){
+    try{
+      const {documents:docs}=await api.get('/recently-viewed');
+      document.getElementById('recentList').innerHTML=docs.length
+        ? docs.map(d=>docRow(d)).join('')
+        : '<div style="text-align:center;padding:3rem;color:var(--muted);"><div style="font-size:3rem;">🕐</div><p>Nothing viewed yet.</p></div>';
+    }catch(err){showToast(err.message,'error');}
+  }
+
+  async function loadProfile(){
+    try{
+      const {user}=await api.get('/auth/me');
+      // Header
+      document.getElementById('avatarEl').textContent=(user.full_name||user.username||'U')[0].toUpperCase();
+      document.getElementById('nameEl').textContent=user.full_name||user.username;
+      document.getElementById('sPoints').querySelector('div').textContent=user.points||0;
+      const meta=[];
+      if(user.username) meta.push('@'+user.username);
+      if(user.university_name) meta.push('🎓 '+user.university_short);
+      if(user.college_name) meta.push(user.college_name);
+      if(user.course_name) meta.push(user.course_name);
+      meta.push('Member since '+formatDate(user.created_at));
+      document.getElementById('metaEl').textContent=meta.join(' · ');
+
+      // Reputation bar
+      const rep=repLevels[user.reputation||'bronze'];
+      const pts=user.points||0;
+      const pct=Math.min(100,Math.round((pts/rep.next)*100));
+      document.getElementById('repEl').innerHTML=`
+        <div style="font-size:.72rem;opacity:.75;margin-bottom:.2rem;">${rep.label} · ${pts}/${rep.next} pts to next level</div>
+        <div style="height:5px;background:rgba(255,255,255,.2);border-radius:50px;width:200px;"><div style="height:100%;width:${pct}%;background:${rep.color};border-radius:50px;"></div></div>`;
+
+      // Profile form
+      document.getElementById('p-name').value=user.full_name||'';
+      document.getElementById('p-bio').value=user.bio||'';
+      document.getElementById('p-year').value=user.year_of_study||'';
+
+      // Load unis
+      const {universities}=await api.get('/universities');
+      const usel=document.getElementById('p-uni');
+      universities.forEach(u=>usel.innerHTML+=`<option value="${u.id}">${u.short_name} – ${u.name}</option>`);
+      if(user.university_id){usel.value=user.university_id;await loadProfColleges(user.university_id,user.college_id,user.course_id);}
+    }catch(err){console.error(err);}
+  }
+
+  async function loadProfColleges(uniId,selCol,selCr){
+    if(!uniId)return;
+    const {colleges}=await api.get('/universities/'+uniId+'/colleges');
+    const sel=document.getElementById('p-col');
+    sel.innerHTML='<option value="">Select college…</option>';
+    colleges.forEach(c=>sel.innerHTML+=`<option value="${c.id}">${c.short_name} – ${c.name}</option>`);
+    if(selCol){sel.value=selCol;await loadProfCourses(selCol,selCr);}
+  }
+
+  async function loadProfCourses(colId,selCr){
+    if(!colId)return;
+    const {courses}=await api.get('/colleges/'+colId+'/courses');
+    const sel=document.getElementById('p-cr');
+    sel.innerHTML='<option value="">Select course…</option>';
+    courses.forEach(c=>sel.innerHTML+=`<option value="${c.id}">${c.name}</option>`);
+    if(selCr) sel.value=selCr;
+  }
+
+  async function saveProfile(){
+    try{
+      await api.put('/auth/profile',{
+        full_name:document.getElementById('p-name').value,
+        bio:document.getElementById('p-bio').value,
+        university_id:document.getElementById('p-uni').value||null,
+        college_id:document.getElementById('p-col').value||null,
+        course_id:document.getElementById('p-cr').value||null,
+        year_of_study:document.getElementById('p-year').value||null,
+      });
+      showToast('Profile updated!','success');
+      const u=Auth.getUser(); u.full_name=document.getElementById('p-name').value;
+      localStorage.setItem('user',JSON.stringify(u));
+    }catch(e){showToast(e.message,'error');}
+  }
+
+  async function changePwd(){
+    try{
+      await api.put('/auth/change-password',{current_password:document.getElementById('p-cpwd').value,new_password:document.getElementById('p-npwd').value});
+      showToast('Password changed!','success');
+      document.getElementById('p-cpwd').value='';document.getElementById('p-npwd').value='';
+    }catch(e){showToast(e.message,'error');}
+  }
+
+  loadUploads();loadBookmarks();loadHistory();loadRecent();loadProfile();
+</script>
+</body>
+</html>

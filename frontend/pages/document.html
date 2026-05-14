@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Document – LearnVault</title>
+  <link rel="stylesheet" href="/assets/css/style.css"/>
+  <style>
+    .viewer-wrap{background:#1a1a2e;border-radius:14px;overflow:hidden;border:1px solid #2d2d44;margin-bottom:1.5rem;}
+    .viewer-bar{background:#2d2d44;padding:.6rem 1rem;display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;}
+    .viewer-bar span{color:#a0aec0;font-size:.8rem;}
+    .no-preview{padding:2.5rem;text-align:center;color:#a0aec0;}
+    .txt-view{background:#1e1e2e;color:#e2e8f0;font-family:'Courier New',monospace;font-size:.82rem;padding:1.25rem;white-space:pre-wrap;max-height:580px;overflow-y:auto;line-height:1.6;}
+    .pdf-iframe{width:100%;height:clamp(400px,70vh,680px);border:none;display:block;background:#fff;}
+    .layout{display:grid;grid-template-columns:1fr 300px;gap:1.75rem;max-width:1140px;margin:0 auto;padding:2rem 1.5rem;}
+    @media(max-width:900px){.layout{grid-template-columns:1fr;}}
+    @media(max-width:600px){.pdf-iframe{height:50vh;}}
+  </style>
+</head>
+<body>
+<nav class="navbar" id="navbar"></nav>
+<div id="docRoot" style="max-width:1140px;margin:0 auto;padding:2rem 1.5rem;">
+  <div style="text-align:center;padding:4rem;color:var(--muted);">⏳ Loading…</div>
+</div>
+<script src="/assets/js/app.js"></script>
+<script>
+  renderNavbar();
+  const docId=new URLSearchParams(window.location.search).get('id');
+  if(!docId) window.location.href='/pages/browse.html';
+
+  function starSelector(cur) {
+    return [1,2,3,4,5].map(n=>`<span class="star-btn" data-n="${n}" onclick="rateDoc(${n})" onmouseover="hl(${n})" onmouseout="rl(${cur||0})" style="font-size:1.85rem;cursor:pointer;transition:.1s;color:${n<=(cur||0)?'#F59E0B':'#CBD5E1'};">★</span>`).join('');
+  }
+  function hl(n){document.querySelectorAll('.star-btn').forEach((s,i)=>s.style.color=i<n?'#F59E0B':'#CBD5E1');}
+  function rl(n){document.querySelectorAll('.star-btn').forEach((s,i)=>s.style.color=i<n?'#F59E0B':'#CBD5E1');}
+
+  async function rateDoc(r){
+    if(!Auth.isLoggedIn()){showLoginModal();return;}
+    try{await api.post('/documents/'+docId+'/rate',{rating:r});showToast('Rating saved!','success');loadDoc();}
+    catch(e){showToast(e.message,'error');}
+  }
+
+  async function toggleBookmark(){
+    if(!Auth.isLoggedIn()){showLoginModal();return;}
+    try{const r=await api.post('/bookmarks/'+docId);showToast(r.message,'success');loadDoc();}
+    catch(e){showToast(e.message,'error');}
+  }
+
+  async function download(){
+    if(!Auth.isLoggedIn()){showLoginModal();return;}
+    try{
+      const res=await fetch('/api/documents/'+docId+'/download',{headers:{'Authorization':'Bearer '+Auth.getToken()}});
+      if(!res.ok){const j=await res.json();throw new Error(j.message);}
+      const blob=await res.blob();
+      const cd=res.headers.get('content-disposition')||'';
+      const nm=(cd.match(/filename="?([^"]+)"?/)||[])[1]||'document';
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');a.href=url;a.download=nm;a.click();
+      URL.revokeObjectURL(url);
+      showToast('Download started!','success');
+      setTimeout(loadDoc,1500);
+    }catch(e){showToast(e.message,'error');}
+  }
+
+  async function reportDoc(){
+    if(!Auth.isLoggedIn()){showLoginModal();return;}
+    const reasons=['wrong_content','duplicate','copyright','inappropriate','other'];
+    const html=`<h3 style="margin-bottom:1rem;">Report Document</h3>
+      <div class="form-group"><label class="form-label">Reason</label>
+        <select class="form-select" id="rp-reason">
+          ${reasons.map(r=>`<option value="${r}">${r.replace('_',' ')}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Details (optional)</label>
+        <textarea class="form-textarea" id="rp-detail" placeholder="Provide more details…"></textarea>
+      </div>
+      <button onclick="submitReport()" class="btn btn-danger btn-block">Submit Report</button>`;
+    createModal(html);
+  }
+
+  async function submitReport(){
+    try{
+      await api.post('/documents/'+docId+'/report',{reason:document.getElementById('rp-reason').value,details:document.getElementById('rp-detail').value});
+      closeModal();showToast('Report submitted. Thank you!','success');
+    }catch(e){showToast(e.message,'error');}
+  }
+
+  function buildViewer(doc){
+    const type=(doc.file_type||'').toUpperCase();
+    if(type==='PDF') return `<div class="viewer-wrap"><div class="viewer-bar"><span>📄 PDF Viewer</span><span style="color:#68d391;">● Live</span><a href="/api/documents/${docId}/preview" target="_blank" style="margin-left:auto;color:#a0aec0;font-size:.78rem;">Open full ↗</a></div><iframe src="/api/documents/${docId}/preview" class="pdf-iframe"></iframe></div>`;
+    if(type==='TXT') return `<div class="viewer-wrap"><div class="viewer-bar"><span>📋 Text Viewer</span></div><div class="txt-view" id="txtContent">Loading…</div></div>`;
+    const office=['DOC','DOCX','PPT','PPTX','XLS','XLSX'];
+    if(office.includes(type)) return `<div class="viewer-wrap"><div class="no-preview"><div style="font-size:3.5rem;margin-bottom:.75rem;">${getFileIcon(type)}</div><p style="font-weight:600;color:#e2e8f0;margin-bottom:.4rem;">${doc.file_name}</p><p style="font-size:.85rem;margin-bottom:1.25rem;">Office documents can't be previewed in browser.<br/>Download to open.</p><button onclick="download()" style="background:var(--primary);color:#fff;border:none;padding:.7rem 1.75rem;border-radius:10px;cursor:pointer;font-weight:600;">⬇️ Download to View</button></div></div>`;
+    return `<div class="viewer-wrap"><div class="no-preview"><p style="font-size:.9rem;">Preview unavailable for this file type.</p></div></div>`;
+  }
+
+  async function loadDoc(){
+    try{
+      const {document:doc, related}=await api.get('/documents/'+docId);
+      document.title=doc.title+' – LearnVault';
+
+      document.getElementById('docRoot').innerHTML=`
+        <a href="javascript:history.back()" style="color:var(--primary);font-size:.82rem;display:inline-flex;align-items:center;gap:.3rem;margin-bottom:1rem;">← Back</a>
+        <!-- Breadcrumb -->
+        <div class="breadcrumb" style="margin-bottom:1rem;">
+          ${doc.university_name?`<a href="/pages/browse.html?university_id=${doc.university_id}">${doc.university_short}</a><span class="breadcrumb-sep">/</span>`:''}
+          ${doc.college_name?`<a href="/pages/browse.html?college_id=${doc.college_id}">${doc.college_short}</a><span class="breadcrumb-sep">/</span>`:''}
+          ${doc.course_name?`<a href="/pages/browse.html?course_id=${doc.course_id}">${doc.course_name}</a><span class="breadcrumb-sep">/</span>`:''}
+          ${doc.module_name?`<a href="/pages/browse.html?module_id=${doc.module_id}">${doc.module_name}</a>`:''}
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 300px;gap:1.75rem;align-items:start;">
+          <!-- LEFT -->
+          <div>
+            <!-- Header -->
+            <div class="card" style="margin-bottom:1.25rem;">
+              <div style="display:flex;align-items:flex-start;gap:.9rem;flex-wrap:wrap;">
+                <span style="font-size:2.25rem;flex-shrink:0;">${getFileIcon(doc.file_type)}</span>
+                <div style="flex:1;min-width:0;">
+                  <h1 style="font-size:1.3rem;margin-bottom:.4rem;line-height:1.3;">${doc.title}</h1>
+                  <div style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;">
+                    <span class="badge badge-info">${(doc.document_type||'other').replace('_',' ')}</span>
+                    ${doc.is_verified?'<span class="badge badge-success">✓ Verified</span>':''}
+                    ${doc.year_of_study?`<span class="badge badge-purple">Year ${doc.year_of_study}</span>`:''}
+                    ${doc.semester?`<span class="badge badge-warning">Sem ${doc.semester}</span>`:''}
+                    <span style="color:var(--muted);font-size:.78rem;">📅 ${formatDate(doc.created_at)}</span>
+                    <span style="color:var(--muted);font-size:.78rem;">👁 ${doc.views}</span>
+                    <span style="color:var(--muted);font-size:.78rem;">⬇ ${doc.downloads}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Author -->
+              <div style="display:flex;align-items:center;gap:.65rem;margin-top:1rem;padding:.75rem;background:var(--bg);border-radius:10px;">
+                <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#4F46E5,#06B6D4);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:.85rem;flex-shrink:0;">${(doc.full_name||doc.username||'U')[0].toUpperCase()}</div>
+                <div>
+                  <div style="font-weight:600;font-size:.875rem;">${doc.full_name||doc.username}</div>
+                  ${doc.university_name?`<div style="font-size:.75rem;color:var(--muted);">🎓 ${doc.university_name}</div>`:''}
+                </div>
+              </div>
+
+              ${doc.description?`<p style="margin-top:1rem;color:var(--text);line-height:1.7;font-size:.9rem;background:var(--bg);padding:.85rem;border-radius:10px;border-left:3px solid var(--primary);">${doc.description}</p>`:''}
+
+              <!-- Tags -->
+              <div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.85rem;">
+                ${doc.module_name?`<span class="tag">📖 ${doc.module_name}</span>`:''}
+                ${doc.academic_year?`<span class="tag">📅 ${doc.academic_year}</span>`:''}
+                ${doc.language?`<span class="tag">🌐 ${doc.language}</span>`:''}
+                ${(doc.tags||[]).map(t=>`<span class="tag">#${t}</span>`).join('')}
+              </div>
+            </div>
+
+            <!-- Viewer -->
+            ${buildViewer(doc)}
+
+            <!-- Rating -->
+            <div class="card" style="margin-bottom:1.25rem;">
+              <h3 style="font-size:.95rem;margin-bottom:1rem;">⭐ Rate This Document</h3>
+              <div style="display:flex;align-items:center;gap:2rem;flex-wrap:wrap;">
+                <div style="text-align:center;">
+                  <div style="font-size:2.5rem;font-weight:800;line-height:1;">${parseFloat(doc.avg_rating).toFixed(1)}</div>
+                  <div class="stars" style="font-size:1.1rem;">${renderStars(doc.avg_rating)}</div>
+                  <div style="font-size:.72rem;color:var(--muted);margin-top:.2rem;">${doc.rating_count} rating${doc.rating_count!=1?'s':''}</div>
+                </div>
+                <div>
+                  <p style="color:var(--muted);font-size:.82rem;margin-bottom:.4rem;">Your rating:</p>
+                  <div style="display:flex;gap:.1rem;" id="starSel">${starSelector(doc.userRating)}</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Comments -->
+            <div class="card">
+              <h3 style="font-size:.95rem;margin-bottom:1rem;">💬 Comments (${doc.comment_count})</h3>
+              <div style="margin-bottom:1.25rem;">
+                <textarea id="cmtInput" class="form-textarea" placeholder="${Auth.isLoggedIn()?'Write a comment…':'Sign in to comment'}" ${!Auth.isLoggedIn()?'disabled':''}></textarea>
+                ${Auth.isLoggedIn()
+                  ?'<button onclick="postComment()" class="btn btn-primary btn-sm" style="margin-top:.4rem;">Post Comment</button>'
+                  :'<button onclick="showLoginModal()" class="btn btn-outline btn-sm" style="margin-top:.4rem;">Sign In to Comment</button>'}
+              </div>
+              <div id="cmtList"><p style="color:var(--muted);font-size:.85rem;">Loading…</p></div>
+            </div>
+          </div>
+
+          <!-- RIGHT -->
+          <div style="position:sticky;top:calc(var(--nav-h) + 1rem);">
+            <div class="card" style="margin-bottom:1rem;">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:1rem;">
+                ${[['Size',formatSize(doc.file_size)],['Format',doc.file_type||'—'],['Downloads',doc.downloads],['Views',doc.views]].map(([l,v])=>`
+                  <div style="background:var(--bg);border-radius:9px;padding:.65rem;text-align:center;">
+                    <div style="font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:.2rem;">${l}</div>
+                    <div style="font-weight:700;font-size:.9rem;">${v}</div>
+                  </div>`).join('')}
+              </div>
+              <button onclick="download()" class="btn btn-primary btn-block" style="padding:.8rem;margin-bottom:.6rem;">⬇️ Download Free</button>
+              <button onclick="toggleBookmark()" class="btn ${doc.isBookmarked?'btn-primary':'btn-outline'} btn-block btn-sm" style="margin-bottom:.6rem;">${doc.isBookmarked?'🔖 Saved':'🔖 Save for Later'}</button>
+              <button onclick="reportDoc()" class="btn btn-ghost btn-block btn-sm" style="color:var(--danger);">🚩 Report</button>
+              <p style="text-align:center;font-size:.7rem;color:var(--muted);margin-top:.6rem;">100% Free · No limits</p>
+            </div>
+
+            <!-- Share -->
+            <div class="card" style="margin-bottom:1rem;">
+              <h4 style="font-size:.82rem;margin-bottom:.6rem;">🔗 Share</h4>
+              <div style="display:flex;gap:.4rem;">
+                <input type="text" value="${location.href}" readonly class="form-input" style="font-size:.72rem;" id="shareUrl"/>
+                <button onclick="document.getElementById('shareUrl').select();document.execCommand('copy');showToast('Link copied!','success')" class="btn btn-outline btn-sm">Copy</button>
+              </div>
+            </div>
+
+            <!-- Related -->
+            ${related&&related.length?`
+            <div class="card">
+              <h4 style="font-size:.82rem;margin-bottom:.75rem;">📚 Related Documents</h4>
+              <div style="display:flex;flex-direction:column;gap:.5rem;">
+                ${related.map(r=>`
+                  <a href="/pages/document.html?id=${r.id}" style="display:flex;align-items:center;gap:.6rem;padding:.5rem;border-radius:9px;text-decoration:none;color:inherit;transition:.15s;" onmouseover="this.style.background='var(--bg)'" onmouseout="this.style.background=''">
+                    <span style="font-size:1.1rem;">${getFileIcon(r.file_type)}</span>
+                    <div style="flex:1;min-width:0;">
+                      <div style="font-size:.78rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${r.title}</div>
+                      <div style="font-size:.7rem;color:var(--muted);">⬇ ${r.downloads}</div>
+                    </div>
+                  </a>`).join('')}
+              </div>
+            </div>`:''}
+          </div>
+        </div>`;
+
+      loadComments();
+      if((doc.file_type||'').toUpperCase()==='TXT') loadTxtPreview();
+    }catch(err){
+      document.getElementById('docRoot').innerHTML=`<div style="text-align:center;padding:4rem;color:var(--danger);"><div style="font-size:3rem;">😕</div><p style="margin:.5rem 0;">${err.message}</p><a href="/pages/browse.html" class="btn btn-primary" style="margin-top:1rem;">Back to Browse</a></div>`;
+    }
+  }
+
+  async function loadTxtPreview(){
+    try{
+      const res=await fetch('/api/documents/'+docId+'/preview',{headers:Auth.getToken()?{'Authorization':'Bearer '+Auth.getToken()}:{}});
+      const txt=await res.text();
+      const el=document.getElementById('txtContent');
+      if(el)el.textContent=txt;
+    }catch{}
+  }
+
+  async function loadComments(){
+    try{
+      const {comments}=await api.get('/documents/'+docId+'/comments');
+      const el=document.getElementById('cmtList');
+      if(!el)return;
+      if(!comments.length){el.innerHTML='<p style="color:var(--muted);font-size:.82rem;text-align:center;padding:.75rem;">No comments yet.</p>';return;}
+      el.innerHTML=comments.map(c=>`
+        <div style="display:flex;gap:.65rem;padding:.75rem 0;border-bottom:1px solid var(--border);">
+          <div style="width:32px;height:32px;min-width:32px;border-radius:50%;background:linear-gradient(135deg,#4F46E5,#06B6D4);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:.75rem;">${(c.full_name||c.username||'U')[0].toUpperCase()}</div>
+          <div>
+            <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.2rem;">
+              <span style="font-weight:600;font-size:.82rem;">${c.full_name||c.username}</span>
+              <span style="font-size:.7rem;color:var(--muted);">${formatDate(c.created_at)}</span>
+            </div>
+            <p style="font-size:.85rem;line-height:1.5;color:var(--text);">${c.content}</p>
+          </div>
+        </div>`).join('');
+    }catch{}
+  }
+
+  async function postComment(){
+    const el=document.getElementById('cmtInput');
+    if(!el.value.trim())return;
+    try{await api.post('/documents/'+docId+'/comments',{content:el.value.trim()});el.value='';showToast('Comment posted!','success');loadComments();}
+    catch(e){showToast(e.message,'error');}
+  }
+
+  loadDoc();
+</script>
+</body>
+</html>

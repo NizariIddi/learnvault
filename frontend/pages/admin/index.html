@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Admin Panel – LearnVault</title>
+  <link rel="stylesheet" href="/assets/css/style.css"/>
+  <style>
+    body{display:flex;min-height:100vh;flex-direction:column;}
+    .admin-layout{display:flex;flex:1;}
+    .adm-sb{width:240px;background:#0F172A;color:#fff;flex-shrink:0;position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column;}
+    .adm-sb .logo{padding:1.25rem 1.25rem .75rem;font-family:'Sora',sans-serif;font-size:1.1rem;font-weight:800;border-bottom:1px solid #1E293B;}
+    .adm-sb .logo span{color:#A5B4FC;}
+    .ns{padding:.75rem 1rem .25rem;font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#475569;}
+    .ni{display:flex;align-items:center;gap:.6rem;padding:.6rem 1rem;font-size:.82rem;cursor:pointer;color:#94A3B8;transition:.15s;border:none;background:none;width:100%;text-align:left;font-family:'DM Sans',sans-serif;}
+    .ni:hover{background:#1E293B;color:#fff;}
+    .ni.active{background:#4F46E5;color:#fff;}
+    .ni .bc{margin-left:auto;background:#EF4444;color:#fff;border-radius:50px;font-size:.65rem;padding:.1rem .4rem;font-weight:700;}
+    .adm-main{flex:1;overflow-y:auto;padding:1.75rem;}
+    .sc{display:none;}.sc.active{display:block;}
+    .tw{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;overflow-x:auto;}
+    .tbl{width:100%;border-collapse:collapse;font-size:.82rem;}
+    .tbl th{padding:.65rem 1rem;text-align:left;font-size:.7rem;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);border-bottom:2px solid var(--border);background:var(--bg);white-space:nowrap;}
+    .tbl td{padding:.65rem 1rem;border-bottom:1px solid var(--border);vertical-align:middle;}
+    .tbl tr:last-child td{border-bottom:none;}
+    .tbl tr:hover td{background:var(--bg);}
+    .stc{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.25rem;display:flex;align-items:center;gap:1rem;}
+    .si-box{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0;}
+    @media(max-width:768px){.adm-sb{display:none;}.adm-main{padding:1rem;}}
+  </style>
+</head>
+<body>
+<div class="admin-layout">
+  <aside class="adm-sb">
+    <div class="logo"><span>Learn</span>Vault <span style="color:#64748B;font-size:.72rem;font-weight:400;">Admin</span></div>
+    <div style="flex:1;">
+      <div class="ns">Overview</div>
+      <button class="ni active" onclick="go('dashboard')">📊 Dashboard</button>
+      <div class="ns">Documents</div>
+      <button class="ni" onclick="go('pending')" id="navPending">⏳ Pending</button>
+      <button class="ni" onclick="go('alldocs')">📄 All Documents</button>
+      <button class="ni" onclick="go('reports')" id="navReports">🚩 Reports</button>
+      <div class="ns">Users</div>
+      <button class="ni" onclick="go('users')">👥 All Users</button>
+      <div class="ns">Academic</div>
+      <button class="ni" onclick="go('universities')">🏛️ Universities</button>
+      <button class="ni" onclick="go('colleges')">🏫 Colleges</button>
+      <button class="ni" onclick="go('courses')">📚 Courses</button>
+      <button class="ni" onclick="go('modules')">📖 Modules</button>
+    </div>
+    <div style="padding:1rem;border-top:1px solid #1E293B;">
+      <a href="/pages/index.html" style="color:#64748B;font-size:.78rem;">← Back to Site</a>
+    </div>
+  </aside>
+
+  <main class="adm-main">
+
+    <!-- DASHBOARD -->
+    <div class="sc active" id="sec-dashboard">
+      <h1 style="font-size:1.35rem;margin-bottom:1.25rem;">Dashboard</h1>
+      <div id="statsGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:1rem;margin-bottom:1.5rem;"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1.25rem;">
+        <div class="card"><h3 style="font-size:.875rem;margin-bottom:.85rem;">📈 Uploads — Last 7 Days</h3><div id="uploadChart" style="height:110px;display:flex;align-items:flex-end;gap:.3rem;"></div></div>
+        <div class="card"><h3 style="font-size:.875rem;margin-bottom:.75rem;">🏆 Top Uploaders</h3><div id="topUploaders"></div></div>
+      </div>
+      <div class="card"><h3 style="font-size:.875rem;margin-bottom:.75rem;">⚠️ Modules With No Documents</h3><div id="emptyModules"></div></div>
+    </div>
+
+    <!-- PENDING -->
+    <div class="sc" id="sec-pending">
+      <h1 style="font-size:1.35rem;margin-bottom:1.25rem;">⏳ Pending Approval</h1>
+      <div id="pendingList"></div>
+    </div>
+
+    <!-- ALL DOCS -->
+    <div class="sc" id="sec-alldocs">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:.6rem;">
+        <h1 style="font-size:1.35rem;">📄 All Documents</h1>
+        <div style="display:flex;gap:.4rem;flex-wrap:wrap;">
+          <input type="text" class="form-input" id="docSearch" placeholder="Search…" style="width:180px;padding:.45rem .75rem;font-size:.82rem;"/>
+          <select class="form-select" id="docStatus" style="width:auto;padding:.45rem .75rem;font-size:.82rem;"><option value="">All</option><option value="approved">Approved</option><option value="pending">Pending</option></select>
+          <button onclick="loadAllDocs()" class="btn btn-primary btn-sm">Go</button>
+        </div>
+      </div>
+      <div class="tw"><table class="tbl"><thead><tr><th>Title</th><th>Uploader</th><th>Uni</th><th>Module</th><th>Status</th><th>⬇</th><th>Actions</th></tr></thead><tbody id="allDocsTbody"></tbody></table></div>
+      <div id="allDocsPag" class="pagination" style="margin-top:1rem;"></div>
+    </div>
+
+    <!-- REPORTS -->
+    <div class="sc" id="sec-reports">
+      <h1 style="font-size:1.35rem;margin-bottom:1rem;">🚩 Reports</h1>
+      <div style="display:flex;gap:.4rem;margin-bottom:1rem;">
+        <button onclick="loadReports('pending')" class="btn btn-sm btn-primary">Pending</button>
+        <button onclick="loadReports('reviewed')" class="btn btn-sm btn-outline">Reviewed</button>
+        <button onclick="loadReports('dismissed')" class="btn btn-sm btn-outline">Dismissed</button>
+      </div>
+      <div class="tw"><table class="tbl"><thead><tr><th>Document</th><th>Reporter</th><th>Reason</th><th>Date</th><th>Actions</th></tr></thead><tbody id="reportsTbody"></tbody></table></div>
+    </div>
+
+    <!-- USERS -->
+    <div class="sc" id="sec-users">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:.6rem;">
+        <h1 style="font-size:1.35rem;">👥 Users</h1>
+        <div style="display:flex;gap:.4rem;">
+          <input type="text" class="form-input" id="userSearch" placeholder="Search…" style="width:180px;padding:.45rem .75rem;font-size:.82rem;"/>
+          <button onclick="loadUsers()" class="btn btn-primary btn-sm">Go</button>
+        </div>
+      </div>
+      <div class="tw"><table class="tbl"><thead><tr><th>Name</th><th>Email</th><th>Uni</th><th>Role</th><th>Uploads</th><th>Pts</th><th>Status</th><th>Actions</th></tr></thead><tbody id="usersTbody"></tbody></table></div>
+      <div id="usersPag" class="pagination" style="margin-top:1rem;"></div>
+    </div>
+
+    <!-- UNIVERSITIES -->
+    <div class="sc" id="sec-universities">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+        <h1 style="font-size:1.35rem;">🏛️ Universities</h1>
+        <button onclick="openUniModal(null)" class="btn btn-primary btn-sm">+ Add</button>
+      </div>
+      <div class="tw"><table class="tbl"><thead><tr><th>Name</th><th>Short</th><th>Location</th><th>Colleges</th><th>Docs</th><th>Actions</th></tr></thead><tbody id="uniTbody"></tbody></table></div>
+    </div>
+
+    <!-- COLLEGES -->
+    <div class="sc" id="sec-colleges">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+        <h1 style="font-size:1.35rem;">🏫 Colleges</h1>
+        <button onclick="openColModal(null)" class="btn btn-primary btn-sm">+ Add</button>
+      </div>
+      <select class="form-select" id="colFilterUni" style="width:280px;font-size:.82rem;margin-bottom:1rem;" onchange="loadCollegesData()"><option value="">All Universities</option></select>
+      <div class="tw"><table class="tbl"><thead><tr><th>Name</th><th>Short</th><th>University</th><th>Courses</th><th>Docs</th><th>Actions</th></tr></thead><tbody id="colTbody"></tbody></table></div>
+    </div>
+
+    <!-- COURSES -->
+    <div class="sc" id="sec-courses">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+        <h1 style="font-size:1.35rem;">📚 Courses</h1>
+        <button onclick="openCrModal(null)" class="btn btn-primary btn-sm">+ Add</button>
+      </div>
+      <div style="display:flex;gap:.5rem;margin-bottom:1rem;flex-wrap:wrap;">
+        <select class="form-select" id="crFilterUni" style="width:200px;font-size:.82rem;" onchange="loadCrColleges()"><option value="">All Universities</option></select>
+        <select class="form-select" id="crFilterCol" style="width:200px;font-size:.82rem;" onchange="loadCourses()"><option value="">Select college…</option></select>
+      </div>
+      <div class="tw"><table class="tbl"><thead><tr><th>Name</th><th>Code</th><th>Duration</th><th>Modules</th><th>Docs</th><th>Actions</th></tr></thead><tbody id="crTbody"></tbody></table></div>
+    </div>
+
+    <!-- MODULES -->
+    <div class="sc" id="sec-modules">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+        <h1 style="font-size:1.35rem;">📖 Modules</h1>
+        <button onclick="openModModal(null)" class="btn btn-primary btn-sm">+ Add</button>
+      </div>
+      <div style="display:flex;gap:.5rem;margin-bottom:1rem;flex-wrap:wrap;">
+        <select class="form-select" id="modFilterUni" style="width:175px;font-size:.82rem;" onchange="loadModColleges()"><option value="">University</option></select>
+        <select class="form-select" id="modFilterCol" style="width:175px;font-size:.82rem;" onchange="loadModCourses()"><option value="">College</option></select>
+        <select class="form-select" id="modFilterCr"  style="width:175px;font-size:.82rem;" onchange="loadModules()"><option value="">Course</option></select>
+      </div>
+      <div class="tw"><table class="tbl"><thead><tr><th>Name</th><th>Code</th><th>Year</th><th>Sem</th><th>Docs</th><th>Actions</th></tr></thead><tbody id="modTbody"></tbody></table></div>
+    </div>
+
+  </main>
+</div>
+
+<script src="/assets/js/app.js"></script>
+<script>
+if(!Auth.isLoggedIn()||!Auth.isAdmin()){window.location.href='/pages/index.html';}
+
+let allUnis=[],allCols=[],allCrs=[],allMods=[];
+
+function go(id){
+  document.querySelectorAll('.sc').forEach(s=>s.classList.remove('active'));
+  document.getElementById('sec-'+id).classList.add('active');
+  document.querySelectorAll('.ni').forEach(b=>b.classList.remove('active'));
+  document.querySelector(`.ni[onclick*="'${id}'"]`)?.classList.add('active');
+  window.location.hash=id;
+  ({dashboard:loadDashboard,pending:loadPending,alldocs:loadAllDocs,reports:()=>loadReports('pending'),users:loadUsers,universities:loadUniversities,colleges:initColleges,courses:initCourses,modules:initModules}[id]||(() => {}))();
+}
+
+const h=(window.location.hash||'#dashboard').replace('#','');
+go(h);
+
+// ── DASHBOARD ────────────────────────────────────────────
+async function loadDashboard(){
+  try{
+    const {stats:s,upload_trend,top_uploaders,empty_modules}=await api.get('/admin/stats');
+    if(s.pending>0) document.getElementById('navPending').innerHTML=`⏳ Pending <span class="bc">${s.pending}</span>`;
+    if(s.reports>0) document.getElementById('navReports').innerHTML=`🚩 Reports <span class="bc">${s.reports}</span>`;
+    document.getElementById('statsGrid').innerHTML=[
+      {i:'📄',l:'Total Docs',v:s.total_docs,bg:'#EEF2FF'},{i:'⏳',l:'Pending',v:s.pending,bg:'#FFFBEB'},
+      {i:'👥',l:'Users',v:s.users,bg:'#ECFDF5'},{i:'⬇️',l:'Downloads',v:formatNum(s.downloads),bg:'#EFF6FF'},
+      {i:'🚩',l:'Reports',v:s.reports,bg:'#FEF2F2'},{i:'🏛️',l:'Universities',v:s.universities,bg:'#F5F3FF'},
+      {i:'🏫',l:'Colleges',v:s.colleges,bg:'#FFF7ED'},{i:'📖',l:'Modules',v:s.modules,bg:'#F0FDF4'},
+    ].map(d=>`<div class="stc"><div class="si-box" style="background:${d.bg};">${d.i}</div><div><div style="font-size:1.4rem;font-weight:800;line-height:1;">${d.v}</div><div style="font-size:.72rem;color:var(--muted);margin-top:.1rem;">${d.l}</div></div></div>`).join('');
+    const maxV=Math.max(1,...(upload_trend||[]).map(r=>r.count));
+    document.getElementById('uploadChart').innerHTML=(upload_trend||[]).map(r=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:.2rem;"><div style="font-size:.62rem;color:var(--muted);">${r.count}</div><div style="width:100%;background:var(--primary);border-radius:3px 3px 0 0;height:${Math.max(4,Math.round((r.count/maxV)*90))}px;"></div><div style="font-size:.58rem;color:var(--muted);">${new Date(r.day).toLocaleDateString('en-GB',{day:'2-digit',month:'short'})}</div></div>`).join('');
+    document.getElementById('topUploaders').innerHTML=(top_uploaders||[]).map((u,i)=>`<div style="display:flex;align-items:center;gap:.6rem;padding:.35rem 0;border-bottom:1px solid var(--border);"><span style="font-size:.8rem;font-weight:700;color:var(--muted);width:14px;">${i+1}</span><span style="flex:1;font-size:.82rem;font-weight:600;">${u.full_name||u.username}</span><span style="font-size:.72rem;color:var(--muted);">${u.uploads} docs</span><span style="font-size:.72rem;color:var(--primary);font-weight:600;">${u.points}pts</span></div>`).join('');
+    document.getElementById('emptyModules').innerHTML=(empty_modules||[]).length?`<div style="overflow-x:auto;"><table class="tbl"><thead><tr><th>Module</th><th>Course</th><th>College</th><th>University</th></tr></thead><tbody>${empty_modules.map(m=>`<tr><td>${m.name} <small style="color:var(--muted);">(${m.code||''})</small></td><td>${m.course_name}</td><td>${m.college_name}</td><td>${m.university}</td></tr>`).join('')}</tbody></table></div>`:'<p style="color:var(--muted);font-size:.85rem;">All modules have documents 🎉</p>';
+  }catch(err){showToast(err.message,'error');}
+}
+
+// ── PENDING ──────────────────────────────────────────────
+async function loadPending(){
+  try{
+    const {documents:docs}=await api.get('/admin/documents/pending');
+    document.getElementById('pendingList').innerHTML=!docs.length?'<div style="text-align:center;padding:3rem;color:var(--muted);">✅ No pending documents!</div>':docs.map(d=>`
+      <div class="card" style="margin-bottom:.75rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+        <span style="font-size:1.75rem;">${getFileIcon(d.file_type)}</span>
+        <div style="flex:1;min-width:200px;">
+          <div style="font-weight:600;font-size:.9rem;">${d.title}</div>
+          <div style="font-size:.75rem;color:var(--muted);margin-top:.2rem;display:flex;gap:.65rem;flex-wrap:wrap;">
+            <span>👤 ${d.full_name||d.username}</span>${d.university_short?`<span>🏛 ${d.university_short}</span>`:''}${d.college_short?`<span>🏫 ${d.college_short}</span>`:''}${d.course_name?`<span>📚 ${d.course_name}</span>`:''}${d.module_name?`<span>📖 ${d.module_name}</span>`:''}${d.year_of_study?`<span>Yr${d.year_of_study} Sem${d.semester}</span>`:''}
+            <span>${formatDate(d.created_at)}</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:.35rem;flex-shrink:0;">
+          <a href="/pages/document.html?id=${d.id}" target="_blank" class="btn btn-ghost btn-sm">Preview ↗</a>
+          <button onclick="approveDoc(${d.id})" class="btn btn-success btn-sm">✓ Approve</button>
+          <button onclick="rejectPrompt(${d.id},'${d.title.replace(/'/g,"&#39;")}')" class="btn btn-danger btn-sm">✕ Reject</button>
+        </div>
+      </div>`).join('');
+  }catch(err){showToast(err.message,'error');}
+}
+async function approveDoc(id){try{await api.put('/admin/documents/'+id+'/approve');showToast('Approved!','success');loadPending();loadDashboard();}catch(e){showToast(e.message,'error');}}
+function rejectPrompt(id,title){createModal(`<h3 style="margin-bottom:1rem;">Reject Document</h3><p style="font-size:.82rem;color:var(--muted);margin-bottom:1rem;">"${title}"</p><div class="form-group"><label class="form-label">Reason *</label><textarea class="form-textarea" id="rReason" placeholder="Explain why…"></textarea></div><button onclick="doReject(${id})" class="btn btn-danger btn-block">Reject & Remove</button>`);}
+async function doReject(id){const r=document.getElementById('rReason').value.trim();if(!r){showToast('Enter reason','error');return;}try{await api.put('/admin/documents/'+id+'/reject',{reason:r});closeModal();showToast('Rejected','success');loadPending();}catch(e){showToast(e.message,'error');}}
+
+// ── ALL DOCS ─────────────────────────────────────────────
+let adPage=1;
+async function loadAllDocs(p=adPage){adPage=p;
+  try{const s=document.getElementById('docSearch')?.value||'',st=document.getElementById('docStatus')?.value||'';
+    const {documents:docs,pages}=await api.get(`/admin/documents?search=${encodeURIComponent(s)}&status=${st}&page=${p}`);
+    document.getElementById('allDocsTbody').innerHTML=docs.map(d=>`<tr><td style="max-width:200px;"><a href="/pages/document.html?id=${d.id}" target="_blank" style="color:var(--primary);font-weight:600;">${d.title}</a></td><td>${d.full_name||d.username}</td><td>${d.university_short||'—'}</td><td style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${d.module_name||'—'}</td><td>${d.is_approved?'<span class="badge badge-success">Live</span>':'<span class="badge badge-warning">Pending</span>'}${d.is_verified?' <span class="badge badge-success">✓</span>':''}</td><td>${d.downloads}</td><td style="display:flex;gap:.3rem;">${!d.is_verified?`<button onclick="verifyDoc(${d.id})" class="btn btn-sm btn-success">✓</button>`:''}<button onclick="adminDelDoc(${d.id})" class="btn btn-sm btn-danger">Del</button></td></tr>`).join('');
+    document.getElementById('allDocsPag').innerHTML=pages>1?Array.from({length:Math.min(pages,10)},(_,i)=>`<button class="page-btn${i+1===p?' active':''}" onclick="loadAllDocs(${i+1})">${i+1}</button>`).join(''):'';
+  }catch(err){showToast(err.message,'error');}
+}
+async function verifyDoc(id){try{await api.put('/admin/documents/'+id+'/verify');showToast('Verified!','success');loadAllDocs();}catch(e){showToast(e.message,'error');}}
+async function adminDelDoc(id){if(!confirm('Delete permanently?'))return;try{await api.delete('/admin/documents/'+id);showToast('Deleted','success');loadAllDocs();}catch(e){showToast(e.message,'error');}}
+
+// ── REPORTS ──────────────────────────────────────────────
+async function loadReports(status='pending'){
+  try{const {reports}=await api.get('/admin/reports?status='+status);
+    document.getElementById('reportsTbody').innerHTML=!reports.length?`<tr><td colspan="5" style="text-align:center;padding:1.5rem;color:var(--muted);">No ${status} reports</td></tr>`:reports.map(r=>`<tr><td><a href="/pages/document.html?id=${r.doc_id}" target="_blank" style="color:var(--primary);">${r.doc_title}</a></td><td>${r.reporter}</td><td><span class="badge badge-danger">${r.reason.replace('_',' ')}</span>${r.details?`<div style="font-size:.7rem;color:var(--muted);">${r.details}</div>`:''}</td><td>${formatDate(r.created_at)}</td><td style="display:flex;gap:.3rem;">${status==='pending'?`<button onclick="dismissRep(${r.id})" class="btn btn-sm btn-outline">Dismiss</button><button onclick="actionRep(${r.id})" class="btn btn-sm btn-danger">Remove</button>`:'<span style="font-size:.75rem;color:var(--muted);">'+status+'</span>'}</td></tr>`).join('');
+  }catch(err){showToast(err.message,'error');}
+}
+async function dismissRep(id){try{await api.put('/admin/reports/'+id+'/dismiss');showToast('Dismissed','success');loadReports('pending');}catch(e){showToast(e.message,'error');}}
+async function actionRep(id){if(!confirm('Remove document?'))return;try{await api.put('/admin/reports/'+id+'/action');showToast('Removed','success');loadReports('pending');}catch(e){showToast(e.message,'error');}}
+
+// ── USERS ────────────────────────────────────────────────
+let usPage=1;
+async function loadUsers(p=usPage){usPage=p;
+  try{const s=document.getElementById('userSearch')?.value||'';
+    const {users,pages}=await api.get(`/admin/users?search=${encodeURIComponent(s)}&page=${p}`);
+    document.getElementById('usersTbody').innerHTML=users.map(u=>`<tr><td><div style="font-weight:600;font-size:.82rem;">${u.full_name||u.username}</div><div style="font-size:.7rem;color:var(--muted);">@${u.username}</div></td><td style="font-size:.75rem;">${u.email}</td><td>${u.university_short||'—'}</td><td><span class="badge ${u.role==='admin'?'badge-purple':'badge-info'}">${u.role}</span></td><td>${u.uploads}</td><td>${u.points}</td><td>${u.is_banned?'<span class="badge badge-danger">Banned</span>':u.is_verified?'<span class="badge badge-success">Active</span>':'<span class="badge badge-warning">Unverified</span>'}</td><td style="display:flex;gap:.25rem;flex-wrap:wrap;">${u.is_banned?`<button onclick="unbanU(${u.id})" class="btn btn-sm btn-success">Unban</button>`:`<button onclick="banPrompt(${u.id},'${(u.full_name||u.username).replace(/'/g,"&#39;")}')" class="btn btn-sm btn-danger">Ban</button>`}${u.role!=='admin'?`<button onclick="promoteU(${u.id})" class="btn btn-sm btn-outline" title="Make admin">↑</button>`:`<button onclick="demoteU(${u.id})" class="btn btn-sm btn-outline" style="color:var(--danger);" title="Demote">↓</button>`}</td></tr>`).join('');
+    document.getElementById('usersPag').innerHTML=pages>1?Array.from({length:Math.min(pages,10)},(_,i)=>`<button class="page-btn${i+1===p?' active':''}" onclick="loadUsers(${i+1})">${i+1}</button>`).join(''):'';
+  }catch(err){showToast(err.message,'error');}
+}
+function banPrompt(id,name){createModal(`<h3 style="margin-bottom:1rem;">Ban ${name}</h3><div class="form-group"><label class="form-label">Reason</label><input class="form-input" id="bReason" placeholder="Reason…"/></div><button onclick="banU(${id})" class="btn btn-danger btn-block">Confirm Ban</button>`);}
+async function banU(id){try{await api.put('/admin/users/'+id+'/ban',{reason:document.getElementById('bReason').value});closeModal();showToast('Banned','success');loadUsers();}catch(e){showToast(e.message,'error');}}
+async function unbanU(id){try{await api.put('/admin/users/'+id+'/unban');showToast('Unbanned','success');loadUsers();}catch(e){showToast(e.message,'error');}}
+async function promoteU(id){if(!confirm('Promote to admin?'))return;try{await api.put('/admin/users/'+id+'/promote');showToast('Promoted','success');loadUsers();}catch(e){showToast(e.message,'error');}}
+async function demoteU(id){if(!confirm('Demote to user?'))return;try{await api.put('/admin/users/'+id+'/demote');showToast('Demoted','success');loadUsers();}catch(e){showToast(e.message,'error');}}
+
+// ── UNIVERSITIES ─────────────────────────────────────────
+async function loadUniversities(){
+  try{const {universities}=await api.get('/universities');allUnis=universities;
+    document.getElementById('uniTbody').innerHTML=universities.map(u=>`<tr><td style="font-weight:600;">${u.name}</td><td><span class="badge badge-purple">${u.short_name}</span></td><td>${u.location||'—'}</td><td>${u.college_count||0}</td><td>${u.doc_count||0}</td><td style="display:flex;gap:.3rem;"><button onclick="openUniModal(${u.id})" class="btn btn-sm btn-outline">Edit</button><button onclick="delUni(${u.id})" class="btn btn-sm btn-danger">Deactivate</button></td></tr>`).join('');
+  }catch(err){showToast(err.message,'error');}
+}
+function openUniModal(id){const u=id?allUnis.find(x=>x.id===id):null;createModal(`<h3 style="margin-bottom:1rem;">${u?'Edit':'Add'} University</h3><div class="form-group"><label class="form-label">Full Name *</label><input class="form-input" id="u-name" value="${u?.name||''}"/></div><div class="form-group"><label class="form-label">Short Name *</label><input class="form-input" id="u-short" value="${u?.short_name||''}"/></div><div class="form-group"><label class="form-label">Location</label><input class="form-input" id="u-loc" value="${u?.location||''}"/></div><div class="form-group"><label class="form-label">Website</label><input class="form-input" id="u-web" value="${u?.website||''}"/></div><button onclick="saveUni(${id||'null'})" class="btn btn-primary btn-block">${u?'Save':'Create'}</button>`);}
+async function saveUni(id){const d={name:document.getElementById('u-name').value,short_name:document.getElementById('u-short').value,location:document.getElementById('u-loc').value,website:document.getElementById('u-web').value};try{id?await api.put('/universities/'+id,d):await api.post('/universities',d);closeModal();showToast(id?'Updated':'Created','success');loadUniversities();}catch(e){showToast(e.message,'error');}}
+async function delUni(id){if(!confirm('Deactivate?'))return;try{await api.delete('/universities/'+id);showToast('Done','success');loadUniversities();}catch(e){showToast(e.message,'error');}}
+
+// ── COLLEGES ─────────────────────────────────────────────
+async function initColleges(){await loadUniDropdowns();loadCollegesData();}
+async function loadUniDropdowns(){if(allUnis.length)return;const {universities}=await api.get('/universities');allUnis=universities;['colFilterUni','crFilterUni','modFilterUni'].forEach(id=>{const s=document.getElementById(id);if(s)universities.forEach(u=>s.innerHTML+=`<option value="${u.id}">${u.short_name}</option>`);});}
+async function loadCollegesData(){
+  try{const uId=document.getElementById('colFilterUni')?.value;
+    if(!uId){document.getElementById('colTbody').innerHTML='<tr><td colspan="6" style="text-align:center;padding:1.5rem;color:var(--muted);">Select a university above</td></tr>';return;}
+    const {colleges}=await api.get('/universities/'+uId+'/colleges');allCols=colleges;
+    const uni=allUnis.find(u=>u.id==uId);
+    document.getElementById('colTbody').innerHTML=colleges.map(c=>`<tr><td style="font-weight:600;">${c.name}</td><td><span class="badge badge-info">${c.short_name}</span></td><td>${uni?.short_name||'—'}</td><td>${c.course_count||0}</td><td>${c.doc_count||0}</td><td style="display:flex;gap:.3rem;"><button onclick="openColModal(${c.id})" class="btn btn-sm btn-outline">Edit</button><button onclick="delCol(${c.id})" class="btn btn-sm btn-danger">Deactivate</button></td></tr>`).join('');
+  }catch(err){showToast(err.message,'error');}
+}
+function openColModal(id){const c=id?allCols.find(x=>x.id===id):null;createModal(`<h3 style="margin-bottom:1rem;">${c?'Edit':'Add'} College</h3><div class="form-group"><label class="form-label">University *</label><select class="form-select" id="c-uni">${allUnis.map(u=>`<option value="${u.id}"${c?.university_id==u.id?' selected':''}>${u.short_name}</option>`).join('')}</select></div><div class="form-group"><label class="form-label">Full Name *</label><input class="form-input" id="c-name" value="${c?.name||''}"/></div><div class="form-group"><label class="form-label">Short Name *</label><input class="form-input" id="c-short" value="${c?.short_name||''}"/></div><button onclick="saveCol(${id||'null'})" class="btn btn-primary btn-block">${c?'Save':'Create'}</button>`);}
+async function saveCol(id){const d={university_id:document.getElementById('c-uni').value,name:document.getElementById('c-name').value,short_name:document.getElementById('c-short').value};try{id?await api.put('/colleges/'+id,d):await api.post('/colleges',d);closeModal();showToast(id?'Updated':'Created','success');loadCollegesData();}catch(e){showToast(e.message,'error');}}
+async function delCol(id){if(!confirm('Deactivate?'))return;try{await api.delete('/colleges/'+id);showToast('Done','success');loadCollegesData();}catch(e){showToast(e.message,'error');}}
+
+// ── COURSES ──────────────────────────────────────────────
+async function initCourses(){await loadUniDropdowns();}
+async function loadCrColleges(){const uId=document.getElementById('crFilterUni').value;if(!uId)return;const {colleges}=await api.get('/universities/'+uId+'/colleges');const s=document.getElementById('crFilterCol');s.innerHTML='<option value="">Select college…</option>';allCols=colleges;allCols.forEach(c=>s.innerHTML+=`<option value="${c.id}">${c.short_name}</option>`);}
+
+async function loadCourses(){
+  try{const cId=document.getElementById('crFilterCol')?.value;if(!cId){document.getElementById('crTbody').innerHTML='<tr><td colspan="6" style="text-align:center;padding:1.5rem;color:var(--muted);">Select a college above</td></tr>';return;}
+    const {courses}=await api.get('/colleges/'+cId+'/courses');allCrs=courses;
+    document.getElementById('crTbody').innerHTML=courses.map(c=>`<tr><td style="font-weight:600;">${c.name}</td><td><span class="badge badge-info">${c.code||'—'}</span></td><td>${c.duration_years}yr</td><td>${c.module_count||0}</td><td>${c.doc_count||0}</td><td style="display:flex;gap:.3rem;"><button onclick="openCrModal(${c.id})" class="btn btn-sm btn-outline">Edit</button><button onclick="delCr(${c.id})" class="btn btn-sm btn-danger">Deactivate</button></td></tr>`).join('');
+  }catch(err){showToast(err.message,'error');}
+}
+function openCrModal(id){const cr=id?allCrs.find(x=>x.id===id):null;const cId=document.getElementById('crFilterCol')?.value||cr?.college_id||'';createModal(`<h3 style="margin-bottom:1rem;">${cr?'Edit':'Add'} Course</h3><input type="hidden" id="cr-col" value="${cId}"/><div class="form-group"><label class="form-label">Course Name *</label><input class="form-input" id="cr-name" value="${cr?.name||''}"/></div><div class="form-group"><label class="form-label">Code</label><input class="form-input" id="cr-code" value="${cr?.code||''}"/></div><div class="form-group"><label class="form-label">Duration (years)</label><select class="form-select" id="cr-dur">${[1,2,3,4,5].map(n=>`<option value="${n}"${(cr?.duration_years||3)==n?' selected':''}>${n} Year${n>1?'s':''}</option>`).join('')}</select></div><button onclick="saveCr(${id||'null'})" class="btn btn-primary btn-block">${cr?'Save':'Create'}</button>`);}
+async function saveCr(id){const d={college_id:document.getElementById('cr-col').value,name:document.getElementById('cr-name').value,code:document.getElementById('cr-code').value,duration_years:document.getElementById('cr-dur').value};try{id?await api.put('/courses/'+id,d):await api.post('/courses',d);closeModal();showToast(id?'Updated':'Created','success');loadCourses();}catch(e){showToast(e.message,'error');}}
+async function delCr(id){if(!confirm('Deactivate?'))return;try{await api.delete('/courses/'+id);showToast('Done','success');loadCourses();}catch(e){showToast(e.message,'error');}}
+
+// ── MODULES ──────────────────────────────────────────────
+async function initModules(){await loadUniDropdowns();}
+async function loadModColleges(){const uId=document.getElementById('modFilterUni').value;if(!uId)return;const {colleges}=await api.get('/universities/'+uId+'/colleges');const s=document.getElementById('modFilterCol');s.innerHTML='<option value="">College</option>';colleges.forEach(c=>s.innerHTML+=`<option value="${c.id}">${c.short_name}</option>`);}
+async function loadModCourses(){const cId=document.getElementById('modFilterCol').value;if(!cId)return;const {courses}=await api.get('/colleges/'+cId+'/courses');const s=document.getElementById('modFilterCr');s.innerHTML='<option value="">Course</option>';courses.forEach(c=>s.innerHTML+=`<option value="${c.id}">${c.name}</option>`);}
+async function loadModules(){
+  try{const crId=document.getElementById('modFilterCr')?.value;if(!crId){document.getElementById('modTbody').innerHTML='<tr><td colspan="6" style="text-align:center;padding:1.5rem;color:var(--muted);">Select a course above</td></tr>';return;}
+    const {modules}=await api.get('/courses/'+crId+'/modules');allMods=modules;
+    document.getElementById('modTbody').innerHTML=modules.length?modules.map(m=>`<tr><td style="font-weight:600;">${m.name}</td><td><span class="badge badge-info">${m.code||'—'}</span></td><td>Year ${m.year_of_study}</td><td>Sem ${m.semester}</td><td>${m.doc_count||0}</td><td style="display:flex;gap:.3rem;"><button onclick="openModModal(${m.id})" class="btn btn-sm btn-outline">Edit</button><button onclick="delMod(${m.id})" class="btn btn-sm btn-danger">Deactivate</button></td></tr>`).join(''):'<tr><td colspan="6" style="text-align:center;padding:1.5rem;color:var(--muted);">No modules yet.</td></tr>';
+  }catch(err){showToast(err.message,'error');}
+}
+function openModModal(id){const m=id?allMods.find(x=>x.id===id):null;const crId=document.getElementById('modFilterCr')?.value||m?.course_id||'';createModal(`<h3 style="margin-bottom:1rem;">${m?'Edit':'Add'} Module</h3><input type="hidden" id="m-cr" value="${crId}"/><div class="form-group"><label class="form-label">Module Name *</label><input class="form-input" id="m-name" value="${m?.name||''}"/></div><div class="form-group"><label class="form-label">Code</label><input class="form-input" id="m-code" value="${m?.code||''}"/></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;"><div class="form-group"><label class="form-label">Year *</label><select class="form-select" id="m-year">${[1,2,3,4].map(n=>`<option value="${n}"${(m?.year_of_study||1)==n?' selected':''}>${n}</option>`).join('')}</select></div><div class="form-group"><label class="form-label">Semester *</label><select class="form-select" id="m-sem"><option value="1"${(m?.semester||1)==1?' selected':''}>Sem 1</option><option value="2"${(m?.semester||1)==2?' selected':''}>Sem 2</option></select></div></div><button onclick="saveMod(${id||'null'})" class="btn btn-primary btn-block">${m?'Save':'Create'}</button>`);}
+async function saveMod(id){const d={course_id:document.getElementById('m-cr').value,name:document.getElementById('m-name').value,code:document.getElementById('m-code').value,year_of_study:document.getElementById('m-year').value,semester:document.getElementById('m-sem').value};try{id?await api.put('/modules/'+id,d):await api.post('/modules',d);closeModal();showToast(id?'Updated':'Created','success');loadModules();}catch(e){showToast(e.message,'error');}}
+async function delMod(id){if(!confirm('Deactivate?'))return;try{await api.delete('/modules/'+id);showToast('Done','success');loadModules();}catch(e){showToast(e.message,'error');}}
+</script>
+</body>
+</html>

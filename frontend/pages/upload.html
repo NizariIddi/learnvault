@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Upload – LearnVault</title>
+  <link rel="stylesheet" href="/assets/css/style.css"/>
+</head>
+<body>
+<nav class="navbar" id="navbar"></nav>
+<div style="max-width:800px;margin:0 auto;padding:2rem 1.5rem;">
+  <div style="margin-bottom:1.5rem;">
+    <h1 style="font-size:1.6rem;margin-bottom:.25rem;">Upload a Document</h1>
+    <p style="color:var(--muted);">Share your study materials. Documents go live after admin approval. You earn <strong>10 points</strong> per upload!</p>
+  </div>
+
+  <div class="card" style="margin-bottom:1rem;">
+    <!-- Drop Zone -->
+    <div class="upload-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+      <input type="file" id="fileInput" style="display:none" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.zip"/>
+      <div id="dropContent">
+        <div style="font-size:3rem;margin-bottom:.75rem;">📁</div>
+        <p style="font-weight:600;margin-bottom:.25rem;">Drop file here or click to browse</p>
+        <p style="color:var(--muted);font-size:.82rem;">PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, TXT, ZIP · Max 50MB</p>
+      </div>
+    </div>
+    <div id="fileInfo" style="display:none;background:var(--primary-light);border-radius:10px;padding:.85rem;margin-top:.75rem;align-items:center;gap:.75rem;">
+      <span id="fileIcon" style="font-size:1.75rem;"></span>
+      <div style="flex:1;">
+        <div id="fileName" style="font-weight:600;font-size:.875rem;"></div>
+        <div id="fileSize" style="font-size:.78rem;color:var(--muted);"></div>
+      </div>
+      <button onclick="clearFile()" style="background:none;border:none;cursor:pointer;font-size:1.1rem;color:var(--muted);">✕</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="form-group">
+      <label class="form-label">Title *</label>
+      <input type="text" class="form-input" id="f-title" placeholder="e.g. Database Systems Notes – Chapter 3 & 4"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Description</label>
+      <textarea class="form-textarea" id="f-desc" placeholder="What does this document cover?"></textarea>
+    </div>
+
+    <hr style="border:none;border-top:1px solid var(--border);margin:1rem 0"/>
+    <p style="font-size:.82rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:1rem;">Academic Context</p>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;">
+      <div class="form-group">
+        <label class="form-label">University *</label>
+        <select class="form-select" id="f-uni" onchange="loadColleges(this.value)">
+          <option value="">Select university…</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">College *</label>
+        <select class="form-select" id="f-col" disabled onchange="loadCourses(this.value)">
+          <option value="">Select college…</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Course *</label>
+        <select class="form-select" id="f-cr" disabled onchange="loadModules(this.value)">
+          <option value="">Select course…</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Module *</label>
+        <select class="form-select" id="f-mod" disabled>
+          <option value="">Select module…</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Academic Year</label>
+        <select class="form-select" id="f-ay">
+          <option value="">Select year…</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Document Type</label>
+        <select class="form-select" id="f-type">
+          <option value="lecture_notes">Lecture Notes</option>
+          <option value="exam">Exam / Past Paper</option>
+          <option value="summary">Summary</option>
+          <option value="assignment">Assignment</option>
+          <option value="lab_report">Lab Report</option>
+          <option value="tutorial">Tutorial</option>
+          <option value="thesis">Thesis / Dissertation</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Language</label>
+        <select class="form-select" id="f-lang">
+          <option value="English">English</option>
+          <option value="Swahili">Swahili</option>
+          <option value="French">French</option>
+          <option value="Arabic">Arabic</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Tags <span style="color:var(--muted);font-weight:400">(comma separated)</span></label>
+      <input type="text" class="form-input" id="f-tags" placeholder="e.g. database, SQL, normalization"/>
+    </div>
+
+    <!-- Progress -->
+    <div id="uploadProgress" style="display:none;margin-bottom:1rem;">
+      <div style="background:var(--border);border-radius:50px;height:8px;overflow:hidden;margin-bottom:.4rem;">
+        <div id="progressBar" style="height:100%;background:linear-gradient(90deg,var(--primary),var(--accent));width:0;transition:width .3s;border-radius:50px;"></div>
+      </div>
+      <p id="progressText" style="text-align:center;font-size:.8rem;color:var(--muted);">Uploading…</p>
+    </div>
+
+    <button id="uploadBtn" onclick="uploadDocument()" class="btn btn-primary btn-block" style="padding:.85rem;font-size:.95rem;">
+      📤 Upload Document
+    </button>
+    <p style="text-align:center;font-size:.75rem;color:var(--muted);margin-top:.75rem;">Documents are reviewed by admins before going live.</p>
+  </div>
+</div>
+
+<script src="/assets/js/app.js"></script>
+<script>
+  renderNavbar();
+  if (!Auth.isLoggedIn()) { window.location.href='/pages/index.html?action=login'; }
+
+  let selectedFile = null;
+
+  // Load dropdowns
+  async function initForm() {
+    try {
+      const [unis, ays] = await Promise.all([api.get('/universities'), api.get('/academic-years')]);
+      const usel=document.getElementById('f-uni');
+      unis.universities.forEach(u=>usel.innerHTML+=`<option value="${u.id}">${u.short_name} – ${u.name}</option>`);
+      const asel=document.getElementById('f-ay');
+      ays.academic_years.forEach(a=>asel.innerHTML+=`<option value="${a.id}"${a.is_current?' selected':''}>${a.label}</option>`);
+
+      // Pre-fill from user profile
+      const me = await api.get('/auth/me');
+      if (me.user.university_id) { usel.value=me.user.university_id; await loadColleges(me.user.university_id); }
+      if (me.user.college_id)    { document.getElementById('f-col').value=me.user.college_id; await loadCourses(me.user.college_id); }
+      if (me.user.course_id)     { document.getElementById('f-cr').value=me.user.course_id; await loadModules(me.user.course_id); }
+    } catch {}
+  }
+
+  async function loadColleges(uniId) {
+    const sel=document.getElementById('f-col');
+    sel.innerHTML='<option value="">Select college…</option>'; sel.disabled=!uniId;
+    document.getElementById('f-cr').innerHTML='<option value="">Select course…</option>'; document.getElementById('f-cr').disabled=true;
+    document.getElementById('f-mod').innerHTML='<option value="">Select module…</option>'; document.getElementById('f-mod').disabled=true;
+    if (!uniId) return;
+    const r=await api.get(`/universities/${uniId}/colleges`);
+    r.colleges.forEach(c=>sel.innerHTML+=`<option value="${c.id}">${c.short_name} – ${c.name}</option>`);
+    sel.disabled=false;
+  }
+
+  async function loadCourses(colId) {
+    const sel=document.getElementById('f-cr');
+    sel.innerHTML='<option value="">Select course…</option>'; sel.disabled=!colId;
+    document.getElementById('f-mod').innerHTML='<option value="">Select module…</option>'; document.getElementById('f-mod').disabled=true;
+    if (!colId) return;
+    const r=await api.get(`/colleges/${colId}/courses`);
+    r.courses.forEach(c=>sel.innerHTML+=`<option value="${c.id}">${c.name} (${c.code||''})</option>`);
+    sel.disabled=false;
+  }
+
+  async function loadModules(crId) {
+    const sel=document.getElementById('f-mod');
+    sel.innerHTML='<option value="">Select module…</option>'; sel.disabled=!crId;
+    if (!crId) return;
+    const r=await api.get(`/courses/${crId}/modules`);
+    let current_year=-1;
+    r.modules.forEach(m=>{
+      if(m.year_of_study!==current_year){ current_year=m.year_of_study; sel.innerHTML+=`<optgroup label="Year ${m.year_of_study}">`; }
+      sel.innerHTML+=`<option value="${m.id}">Sem${m.semester} · ${m.name} (${m.code||''})</option>`;
+    });
+    sel.disabled=false;
+  }
+
+  // File handling
+  const dropZone=document.getElementById('dropZone');
+  dropZone.addEventListener('dragover',e=>{e.preventDefault();dropZone.classList.add('drag-over');});
+  dropZone.addEventListener('dragleave',()=>dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop',e=>{e.preventDefault();dropZone.classList.remove('drag-over');if(e.dataTransfer.files[0])handleFile(e.dataTransfer.files[0]);});
+  document.getElementById('fileInput').addEventListener('change',e=>{if(e.target.files[0])handleFile(e.target.files[0]);});
+
+  function handleFile(file) {
+    const ok=['.pdf','.doc','.docx','.ppt','.pptx','.xls','.xlsx','.txt','.zip'];
+    const ext='.'+file.name.split('.').pop().toLowerCase();
+    if(!ok.includes(ext)){showToast('File type not allowed','error');return;}
+    if(file.size>52428800){showToast('File too large (max 50MB)','error');return;}
+    selectedFile=file;
+    document.getElementById('fileIcon').textContent=getFileIcon(ext.replace('.','').toUpperCase());
+    document.getElementById('fileName').textContent=file.name;
+    document.getElementById('fileSize').textContent=formatSize(file.size);
+    document.getElementById('fileInfo').style.display='flex';
+    document.getElementById('dropContent').innerHTML='<p style="color:var(--primary);font-weight:600;">✅ '+file.name+'</p>';
+    if(!document.getElementById('f-title').value)
+      document.getElementById('f-title').value=file.name.replace(/\.[^/.]+$/,'').replace(/[-_]/g,' ');
+  }
+
+  function clearFile() {
+    selectedFile=null; document.getElementById('fileInput').value='';
+    document.getElementById('fileInfo').style.display='none';
+    document.getElementById('dropContent').innerHTML='<div style="font-size:3rem;margin-bottom:.75rem;">📁</div><p style="font-weight:600;margin-bottom:.25rem;">Drop file here or click to browse</p><p style="color:var(--muted);font-size:.82rem;">PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, TXT, ZIP · Max 50MB</p>';
+  }
+
+  async function uploadDocument() {
+    if(!selectedFile){showToast('Please select a file','error');return;}
+    if(!document.getElementById('f-title').value.trim()){showToast('Title is required','error');return;}
+    if(!document.getElementById('f-uni').value){showToast('Please select a university','error');return;}
+    if(!document.getElementById('f-col').value){showToast('Please select a college','error');return;}
+    if(!document.getElementById('f-cr').value){showToast('Please select a course','error');return;}
+    if(!document.getElementById('f-mod').value){showToast('Please select a module','error');return;}
+
+    const fd=new FormData();
+    fd.append('file',selectedFile);
+    fd.append('title',document.getElementById('f-title').value.trim());
+    fd.append('description',document.getElementById('f-desc').value);
+    fd.append('university_id',document.getElementById('f-uni').value);
+    fd.append('college_id',document.getElementById('f-col').value);
+    fd.append('course_id',document.getElementById('f-cr').value);
+    fd.append('module_id',document.getElementById('f-mod').value);
+    fd.append('academic_year_id',document.getElementById('f-ay').value);
+    fd.append('document_type',document.getElementById('f-type').value);
+    fd.append('language',document.getElementById('f-lang').value);
+    fd.append('tags',document.getElementById('f-tags').value);
+
+    const btn=document.getElementById('uploadBtn');
+    btn.disabled=true; btn.textContent='Uploading…';
+    document.getElementById('uploadProgress').style.display='block';
+    let prog=0;
+    const iv=setInterval(()=>{prog=Math.min(prog+8,85);document.getElementById('progressBar').style.width=prog+'%';},200);
+
+    try {
+      const r=await api.post('/documents',fd,true);
+      clearInterval(iv);
+      document.getElementById('progressBar').style.width='100%';
+      document.getElementById('progressText').textContent='Upload complete!';
+      showToast('Uploaded! Awaiting admin approval.','success',5000);
+      setTimeout(()=>window.location.href='/pages/dashboard.html',1500);
+    } catch(err) {
+      clearInterval(iv);
+      document.getElementById('uploadProgress').style.display='none';
+      showToast(err.message,'error');
+      btn.disabled=false; btn.textContent='📤 Upload Document';
+    }
+  }
+
+  initForm();
+</script>
+</body>
+</html>

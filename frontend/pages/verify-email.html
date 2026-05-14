@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Verify Email – LearnVault</title>
+  <link rel="stylesheet" href="/assets/css/style.css"/>
+</head>
+<body>
+<nav class="navbar" id="navbar"></nav>
+<div style="max-width:440px;margin:4rem auto;padding:0 1.5rem;">
+  <div class="card" style="text-align:center;">
+    <div id="verifyContent">
+      <div style="font-size:3rem;margin-bottom:.75rem;">⏳</div>
+      <h1 style="font-size:1.4rem;margin-bottom:.5rem;">Verifying…</h1>
+      <p style="color:var(--muted);font-size:.875rem;">Please wait while we verify your email.</p>
+    </div>
+  </div>
+</div>
+<script src="/assets/js/app.js"></script>
+<script>
+  renderNavbar();
+  const token=new URLSearchParams(window.location.search).get('token');
+  async function verify(){
+    const el=document.getElementById('verifyContent');
+    if(!token){el.innerHTML='<div style="font-size:3rem;">❌</div><h1 style="font-size:1.3rem;color:var(--danger);margin:.5rem 0;">Invalid Link</h1><p style="color:var(--muted);font-size:.875rem;">This verification link is invalid.</p>';return;}
+    try{
+      await api.post('/auth/verify-email',{token});
+      el.innerHTML='<div style="font-size:3rem;">✅</div><h1 style="font-size:1.3rem;color:var(--success);margin:.5rem 0;">Email Verified!</h1><p style="color:var(--muted);font-size:.875rem;margin-bottom:1rem;">Your account is now active.</p><a href="/pages/index.html" class="btn btn-primary">Go to Home</a>';
+    }catch(e){
+      el.innerHTML=`<div style="font-size:3rem;">❌</div><h1 style="font-size:1.3rem;color:var(--danger);margin:.5rem 0;">Verification Failed</h1><p style="color:var(--muted);font-size:.875rem;margin-bottom:1rem;">${e.message}</p><a href="/pages/forgot-password.html" class="btn btn-outline">Request New Link</a>`;
+    }
+  }
+  verify();
+</script>
+</body>
+</html>

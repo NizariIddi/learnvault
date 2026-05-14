@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Browse – LearnVault</title>
+  <link rel="stylesheet" href="/assets/css/style.css"/>
+  <style>
+    .filter-section { margin-bottom:1.25rem; }
+    .filter-title { font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); margin-bottom:.6rem; }
+    .filter-opt { display:flex; align-items:center; gap:.5rem; font-size:.85rem; padding:.25rem 0; cursor:pointer; color:var(--text); }
+    .filter-opt input { accent-color:var(--primary); }
+    .layout { display:grid; grid-template-columns:256px 1fr; gap:1.75rem; max-width:1280px; margin:0 auto; padding:1.75rem 1.5rem; align-items:start; }
+    @media(max-width:768px){ .layout{ grid-template-columns:1fr; } .sidebar{ display:none; } }
+  </style>
+</head>
+<body>
+<nav class="navbar" id="navbar"></nav>
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="card" style="margin-bottom:1rem;">
+      <div class="filter-section">
+        <div class="filter-title">University</div>
+        <select class="form-select" id="f-uni" style="font-size:.82rem;" onchange="onUniChange(this.value)">
+          <option value="">All Universities</option>
+        </select>
+      </div>
+      <div class="filter-section" id="f-col-wrap" style="display:none">
+        <div class="filter-title">College</div>
+        <select class="form-select" id="f-col" style="font-size:.82rem;" onchange="onColChange(this.value)">
+          <option value="">All Colleges</option>
+        </select>
+      </div>
+      <div class="filter-section" id="f-cr-wrap" style="display:none">
+        <div class="filter-title">Course</div>
+        <select class="form-select" id="f-cr" style="font-size:.82rem;" onchange="onCrChange(this.value)">
+          <option value="">All Courses</option>
+        </select>
+      </div>
+      <div class="filter-section" id="f-mod-wrap" style="display:none">
+        <div class="filter-title">Module</div>
+        <select class="form-select" id="f-mod" style="font-size:.82rem;">
+          <option value="">All Modules</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:1rem;">
+      <div class="filter-section">
+        <div class="filter-title">Year of Study</div>
+        <div id="f-year">
+          <label class="filter-opt"><input type="radio" name="yr" value=""/> All Years</label>
+          <label class="filter-opt"><input type="radio" name="yr" value="1"/> Year 1</label>
+          <label class="filter-opt"><input type="radio" name="yr" value="2"/> Year 2</label>
+          <label class="filter-opt"><input type="radio" name="yr" value="3"/> Year 3</label>
+          <label class="filter-opt"><input type="radio" name="yr" value="4"/> Year 4</label>
+        </div>
+      </div>
+      <div class="filter-section">
+        <div class="filter-title">Semester</div>
+        <div>
+          <label class="filter-opt"><input type="radio" name="sem" value=""/> Both</label>
+          <label class="filter-opt"><input type="radio" name="sem" value="1"/> Semester 1</label>
+          <label class="filter-opt"><input type="radio" name="sem" value="2"/> Semester 2</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:1rem;">
+      <div class="filter-section">
+        <div class="filter-title">Document Type</div>
+        <div>
+          <label class="filter-opt"><input type="radio" name="dt" value=""/> All Types</label>
+          <label class="filter-opt"><input type="radio" name="dt" value="lecture_notes"/> Lecture Notes</label>
+          <label class="filter-opt"><input type="radio" name="dt" value="exam"/> Exams</label>
+          <label class="filter-opt"><input type="radio" name="dt" value="summary"/> Summaries</label>
+          <label class="filter-opt"><input type="radio" name="dt" value="assignment"/> Assignments</label>
+          <label class="filter-opt"><input type="radio" name="dt" value="thesis"/> Thesis</label>
+          <label class="filter-opt"><input type="radio" name="dt" value="lab_report"/> Lab Reports</label>
+          <label class="filter-opt"><input type="radio" name="dt" value="tutorial"/> Tutorials</label>
+        </div>
+      </div>
+    </div>
+
+    <button onclick="resetFilters()" class="btn btn-outline btn-block btn-sm">Reset Filters</button>
+  </aside>
+
+  <!-- Main -->
+  <main>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:.75rem;">
+      <div>
+        <h1 id="pageTitle" style="font-size:1.35rem;margin-bottom:.15rem;">Browse Documents</h1>
+        <p id="resultCount" style="color:var(--muted);font-size:.82rem;">Loading…</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:.6rem;">
+        <label style="font-size:.82rem;color:var(--muted);">Sort:</label>
+        <select id="f-sort" class="form-select" style="width:auto;padding:.45rem .75rem;font-size:.82rem;">
+          <option value="newest">Newest</option>
+          <option value="trending">Trending</option>
+          <option value="popular">Most Downloaded</option>
+          <option value="rating">Top Rated</option>
+          <option value="views">Most Viewed</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="docsGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1rem;min-height:200px;">
+      <div style="grid-column:1/-1;text-align:center;padding:3rem;color:var(--muted);">⏳ Loading…</div>
+    </div>
+    <div id="pagination" style="margin-top:1.5rem;" class="pagination"></div>
+  </main>
+</div>
+
+<script src="/assets/js/app.js"></script>
+<script>
+  renderNavbar();
+  let currentPage = 1;
+  const QS = new URLSearchParams(window.location.search);
+
+  // Pre-fill search
+  setTimeout(()=>{ const s=document.getElementById('gSearch'); if(s&&QS.get('search')) s.value=QS.get('search'); },200);
+
+  // Load universities into sidebar
+  api.get('/universities').then(r=>{
+    const sel=document.getElementById('f-uni');
+    r.universities.forEach(u=>sel.innerHTML+=`<option value="${u.id}">${u.short_name} – ${u.name}</option>`);
+    if(QS.get('university_id')) { sel.value=QS.get('university_id'); onUniChange(QS.get('university_id')); }
+  }).catch(()=>{});
+
+  async function onUniChange(id) {
+    document.getElementById('f-col-wrap').style.display=id?'block':'none';
+    document.getElementById('f-cr-wrap').style.display='none';
+    document.getElementById('f-mod-wrap').style.display='none';
+    if(!id) { currentPage=1; loadDocs(); return; }
+    const r = await api.get(`/universities/${id}/colleges`);
+    const sel=document.getElementById('f-col'); sel.innerHTML='<option value="">All Colleges</option>';
+    r.colleges.forEach(c=>sel.innerHTML+=`<option value="${c.id}">${c.short_name} – ${c.name}</option>`);
+    currentPage=1; loadDocs();
+  }
+
+  async function onColChange(id) {
+    document.getElementById('f-cr-wrap').style.display=id?'block':'none';
+    document.getElementById('f-mod-wrap').style.display='none';
+    if(!id) { currentPage=1; loadDocs(); return; }
+    const r = await api.get(`/colleges/${id}/courses`);
+    const sel=document.getElementById('f-cr'); sel.innerHTML='<option value="">All Courses</option>';
+    r.courses.forEach(c=>sel.innerHTML+=`<option value="${c.id}">${c.name}</option>`);
+    currentPage=1; loadDocs();
+  }
+
+  async function onCrChange(id) {
+    document.getElementById('f-mod-wrap').style.display=id?'block':'none';
+    if(!id) { currentPage=1; loadDocs(); return; }
+    const yr=document.querySelector('input[name="yr"]:checked')?.value||'';
+    const sem=document.querySelector('input[name="sem"]:checked')?.value||'';
+    const r = await api.get(`/courses/${id}/modules${yr||sem?'?year='+yr+'&semester='+sem:''}`);
+    const sel=document.getElementById('f-mod'); sel.innerHTML='<option value="">All Modules</option>';
+    r.modules.forEach(m=>sel.innerHTML+=`<option value="${m.id}">Y${m.year_of_study}S${m.semester} – ${m.name} (${m.code||''})</option>`);
+    currentPage=1; loadDocs();
+  }
+
+  function getFilters() {
+    return {
+      search:        document.getElementById('gSearch')?.value||QS.get('search')||'',
+      university_id: document.getElementById('f-uni')?.value||QS.get('university_id')||'',
+      college_id:    document.getElementById('f-col')?.value||'',
+      course_id:     document.getElementById('f-cr')?.value||'',
+      module_id:     document.getElementById('f-mod')?.value||'',
+      year_of_study: document.querySelector('input[name="yr"]:checked')?.value||'',
+      semester:      document.querySelector('input[name="sem"]:checked')?.value||'',
+      document_type: document.querySelector('input[name="dt"]:checked')?.value||'',
+      sort:          document.getElementById('f-sort')?.value||'newest',
+      page:          currentPage,
+      limit:         12
+    };
+  }
+
+  async function loadDocs() {
+    const grid=document.getElementById('docsGrid');
+    grid.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:3rem;color:var(--muted);">⏳ Loading…</div>';
+    try {
+      const f=getFilters();
+      const q=new URLSearchParams(Object.fromEntries(Object.entries(f).filter(([,v])=>v))).toString();
+      const res=await api.get('/documents?'+q);
+      document.getElementById('resultCount').textContent=`${res.total} document${res.total!==1?'s':''} found`;
+      grid.innerHTML=res.documents.length
+        ? res.documents.map(renderDocCard).join('')
+        : '<div style="grid-column:1/-1;text-align:center;padding:3rem;color:var(--muted);"><div style="font-size:3rem;">📭</div><p style="margin-top:.5rem;">No documents found. Try different filters.</p></div>';
+      // Pagination
+      const pag=document.getElementById('pagination');
+      pag.innerHTML=res.pages>1?Array.from({length:Math.min(res.pages,10)},(_,i)=>`<button class="page-btn${i+1===currentPage?' active':''}" onclick="goPage(${i+1})">${i+1}</button>`).join(''):'';
+    } catch(err) {
+      grid.innerHTML=`<div style="grid-column:1/-1;text-align:center;padding:2rem;color:var(--danger);">Error: ${err.message}</div>`;
+    }
+  }
+
+  function goPage(p) { currentPage=p; loadDocs(); window.scrollTo(0,0); }
+  function resetFilters() { window.location.href='/pages/browse.html'; }
+
+  // Attach filter listeners
+  document.querySelectorAll('input[name="yr"],input[name="sem"],input[name="dt"]').forEach(r=>r.addEventListener('change',()=>{currentPage=1;loadDocs();}));
+  document.getElementById('f-sort').addEventListener('change',()=>{currentPage=1;loadDocs();});
+  document.getElementById('f-mod').addEventListener('change',()=>{currentPage=1;loadDocs();});
+
+  loadDocs();
+</script>
+</body>
+</html>
